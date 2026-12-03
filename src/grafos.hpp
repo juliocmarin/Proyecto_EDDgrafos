@@ -61,5 +61,14 @@ namespace grafos {
 
     };
 
+    template <typename T>
+    struct ArbolExpansion {
+        bool conexo;
+        Peso total;
+        std::vector<Artista<T> > aristas;
+
+        ArbolExpansion() : conexo(true), total(0) {}
+    };
+
 
 }
