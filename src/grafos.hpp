@@ -233,6 +233,224 @@ public:
     } 
 }
 
+  // ----- consultas 
+
+    bool existeArista(const T& a, const T& b) const {
+        return hay(indiceDe(a), indiceDe(b));
+    }
+
+    Peso pesoArista(const T& a, const T& b) const {
+        Peso p = leer(indiceDe(a), indiceDe(b));
+        if (p == INF) throw GrafoError("no existe esa arista");
+        return p;
+    }
+
+    std::vector<T> vecinos(const T& v) const {
+        std::vector<Enlace> ady = adyacentes(indiceDe(v));
+        std::vector<T> res;
+        for (size_t i = 0; i < ady.size(); ++i) res.push_back(vertices_[ady[i].first]);
+        return res;
+    }
+
+    size_t gradoSalida(const T& v) const {
+        return adyacentes(indiceDe(v)).size();
+    }
+
+    size_t gradoEntrada(const T& v) const {
+        int destino = indiceDe(v);
+        size_t cuenta = 0;
+        for (size_t u = 0; u < vertices_.size(); ++u)
+            if (hay(static_cast<int>(u), destino)) ++cuenta;
+        return cuenta;
+    }
+
+    
+    size_t grado(const T& v) const {
+        if (!dirigido_) return gradoSalida(v);
+        return gradoEntrada(v) + gradoSalida(v);
+    }
+
+    std::vector<Arista<T> > aristas() const {
+        std::vector<Arista<T> > res;
+        for (size_t u = 0; u < vertices_.size(); ++u) {
+            std::vector<Enlace> ady = adyacentes(static_cast<int>(u));
+            for (size_t k = 0; k < ady.size(); ++k) {
+                if (!dirigido_ && static_cast<int>(u) > ady[k].first) continue;
+                Arista<T> a;
+                a.origen = vertices_[u];
+                a.destino = vertices_[ady[k].first];
+                a.peso = ady[k].second;
+                res.push_back(a);
+            }
+        }
+        return res;
+    }
+
+    bool hayPesosNegativos() const {
+        for (size_t u = 0; u < vertices_.size(); ++u) {
+            std::vector<Enlace> ady = adyacentes(static_cast<int>(u));
+            for (size_t k = 0; k < ady.size(); ++k)
+                if (ady[k].second < 0) return true;
+        }
+        return false;
+    }
+
+    // ----- recorridos 
+
+    
+    std::vector<T> bfs(const T& inicio) const {
+        int s = indiceDe(inicio);
+        std::vector<char> visto(vertices_.size(), 0);
+        std::queue<int> cola;
+        std::vector<T> orden;
+
+        visto[s] = 1;
+        cola.push(s);
+        while (!cola.empty()) {
+            int u = cola.front();
+            cola.pop();
+            orden.push_back(vertices_[u]);
+            std::vector<Enlace> ady = adyacentes(u);
+            for (size_t k = 0; k < ady.size(); ++k) {
+                int v = ady[k].first;
+                if (!visto[v]) {
+                    visto[v] = 1;
+                    cola.push(v);
+                }
+            }
+        }
+        return orden;
+    }
+
+    
+    std::vector<T> dfs(const T& inicio) const {
+        int s = indiceDe(inicio);
+        std::vector<char> visto(vertices_.size(), 0);
+        std::vector<int> pila;
+        std::vector<T> orden;
+
+        pila.push_back(s);
+        while (!pila.empty()) {
+            int u = pila.back();
+            pila.pop_back();
+            if (visto[u]) continue;
+            visto[u] = 1;
+            orden.push_back(vertices_[u]);
+            std::vector<Enlace> ady = adyacentes(u);
+            // al reves, para que el vecino de menor indice salga primero
+            for (size_t k = ady.size(); k > 0; --k)
+                if (!visto[ady[k - 1].first]) pila.push_back(ady[k - 1].first);
+        }
+        return orden;
+    }
+
+    bool existeCamino(const T& a, const T& b) const {
+        int t = indiceDe(b);
+        std::vector<T> alcanzables = bfs(a);
+        return std::find_if(alcanzables.begin(), alcanzables.end(),
+                            Igual(this, t)) != alcanzables.end();
+    }
+
+    // ----- caminos minimos
+
+    // Menor cantidad de saltos (ignora los pesos).
+    Camino<T> caminoMinimoSaltos(const T& a, const T& b) const {
+        int s = indiceDe(a);
+        int t = indiceDe(b);
+        std::vector<Peso> dist(vertices_.size(), INF);
+        std::vector<int> padre(vertices_.size(), -1);
+        std::queue<int> cola;
+
+        dist[s] = 0;
+        cola.push(s);
+        while (!cola.empty()) {
+            int u = cola.front();
+            cola.pop();
+            std::vector<Enlace> ady = adyacentes(u);
+            for (size_t k = 0; k < ady.size(); ++k) {
+                int v = ady[k].first;
+                if (dist[v] == INF) {
+                    dist[v] = dist[u] + 1;
+                    padre[v] = u;
+                    cola.push(v);
+                }
+            }
+        }
+        return armarCamino(t, dist, padre);
+    }
+
+    
+    Camino<T> dijkstra(const T& a, const T& b) const {
+        int s = indiceDe(a);
+        int t = indiceDe(b);
+        if (hayPesosNegativos())
+            throw GrafoError("Dijkstra no admite pesos negativos, usa bellmanFord");
+        std::vector<Peso> dist;
+        std::vector<int> padre;
+        dijkstraDesde(s, dist, padre);
+        return armarCamino(t, dist, padre);
+    }
+
+    
+    Camino<T> bellmanFord(const T& a, const T& b) const {
+        int s = indiceDe(a);
+        int t = indiceDe(b);
+        std::vector<Peso> dist;
+        std::vector<int> padre;
+        bellmanFordDesde(s, dist, padre);
+        return armarCamino(t, dist, padre);
+    }
+
+    
+    Camino<T> caminoMasCorto(const T& a, const T& b) const {
+        return hayPesosNegativos() ? bellmanFord(a, b) : dijkstra(a, b);
+    }
+
+    
+    std::map<T, Peso, Comp> distanciasDesde(const T& origen) const {
+        int s = indiceDe(origen);
+        std::vector<Peso> dist;
+        std::vector<int> padre;
+        if (hayPesosNegativos()) bellmanFordDesde(s, dist, padre);
+        else dijkstraDesde(s, dist, padre);
+
+        std::map<T, Peso, Comp> res;
+        for (size_t i = 0; i < vertices_.size(); ++i)
+            if (dist[i] != INF) res.insert(std::make_pair(vertices_[i], dist[i]));
+        return res;
+    }
+
+    
+    std::vector<std::vector<Peso> > floydWarshall() const {
+        size_t n = vertices_.size();
+        try {
+            std::vector<std::vector<Peso> > d(n, std::vector<Peso>(n, INF));
+            for (size_t i = 0; i < n; ++i) d[i][i] = 0;
+
+            for (size_t u = 0; u < n; ++u) {
+                std::vector<Enlace> ady = adyacentes(static_cast<int>(u));
+                for (size_t k = 0; k < ady.size(); ++k)
+                    if (ady[k].second < d[u][ady[k].first])
+                        d[u][ady[k].first] = ady[k].second;
+            }
+
+            for (size_t k = 0; k < n; ++k)
+                for (size_t i = 0; i < n; ++i) {
+                    if (d[i][k] == INF) continue;
+                    for (size_t j = 0; j < n; ++j) {
+                        if (d[k][j] == INF) continue;
+                        Peso nuevo = sumaSegura(d[i][k], d[k][j]);
+                        if (nuevo < d[i][j]) d[i][j] = nuevo;
+                    }
+                }
+
+            for (size_t i = 0; i < n; ++i)
+                if (d[i][i] < 0) throw GrafoError("el grafo tiene un ciclo negativo");
+            return d;
+        } catch (const std::bad_alloc&) {
+            throw GrafoError("no hay memoria suficiente para Floyd-Warshall");
+        }
+    }
 
 
 
