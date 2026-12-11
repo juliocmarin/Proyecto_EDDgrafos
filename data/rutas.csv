@@ -1,0 +1,11 @@
+origen,destino,distancia
+Alba,Brisa,7
+Alba,Cerro,9
+Alba,Faro,14
+Brisa,Cerro,10
+Brisa,Delta,15
+Cerro,Delta,11
+Cerro,Faro,2
+Delta,Eden,6
+Faro,Eden,9
+Golfo,Huerto,4

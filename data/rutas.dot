@@ -1,0 +1,20 @@
+graph Rutas {
+    "Alba";
+    "Brisa";
+    "Cerro";
+    "Faro";
+    "Delta";
+    "Eden";
+    "Golfo";
+    "Huerto";
+    "Alba" -- "Brisa" [label=7];
+    "Alba" -- "Cerro" [label=9];
+    "Alba" -- "Faro" [label=14];
+    "Brisa" -- "Cerro" [label=10];
+    "Brisa" -- "Delta" [label=15];
+    "Cerro" -- "Faro" [label=2];
+    "Cerro" -- "Delta" [label=11];
+    "Faro" -- "Eden" [label=9];
+    "Delta" -- "Eden" [label=6];
+    "Golfo" -- "Huerto" [label=4];
+}
